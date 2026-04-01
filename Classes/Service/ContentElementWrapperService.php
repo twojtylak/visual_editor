@@ -54,16 +54,21 @@ final readonly class ContentElementWrapperService
             throw new UnexpectedValueException('Record array must be a ' . Record::class, 1772465047);
         }
 
-        $schema = $this->tcaSchema->get($record->getFullType());
+        try {
+            $schema = $this->tcaSchema->get($record->getFullType());
 
-        $hiddenFieldType = $schema->getCapability(TcaSchemaCapability::RestrictionDisabledField);
-        $hiddenFieldName = $hiddenFieldType->getFieldName();
-        if (
-            $schema->getField($hiddenFieldName)->supportsAccessControl() && !$beUser->check(
-                'non_exclude_fields',
-                $record->getMainType() . ':' . $hiddenFieldName,
-            )
-        ) {
+            $hiddenFieldType = $schema->getCapability(TcaSchemaCapability::RestrictionDisabledField);
+            $hiddenFieldName = $hiddenFieldType->getFieldName();
+            if (
+                $schema->getField($hiddenFieldName)->supportsAccessControl() && !$beUser->check(
+                    'non_exclude_fields',
+                    $record->getMainType() . ':' . $hiddenFieldName,
+                )
+            ) {
+                $hiddenFieldName = ''; // user has no access to hidden field
+            }
+        } catch (\Exception) {
+            $canModifyRecord = false;
             $hiddenFieldName = ''; // user has no access to hidden field
         }
 
